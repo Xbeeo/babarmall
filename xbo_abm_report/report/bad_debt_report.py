@@ -27,11 +27,19 @@ class ReportBadDebt(models.AbstractModel):
                 'total': total,
                 'net': balance - total,
             })
+
+        # Grand total of the current balance of all partners shown in the report
+        total_balance = sum(g['balance'] for g in groups)
+        # Grand total of the net balance of all partners shown in the report
+        total_net = sum(g['net'] for g in groups)
+
         return {
             'doc_ids': docids,
             'doc_model': 'bad.debt.report.wizard',
             'docs': wiz,
             'groups': groups,
+            'total_balance': total_balance,   # Passed to the template for the grand total row
+            'total_net': total_net,           # Passed to the template for the grand total row
             'company': self.env.company,
             'printed_on': fields.Datetime.context_timestamp(self, fields.Datetime.now()),
             'printed_by': self.env.user.name,

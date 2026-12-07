@@ -30,6 +30,9 @@
         'wizards/uom_line_print_wizard_views.xml',
         'views/product_template_uom_line_views.xml',
         'report/bad_debt_report.xml',
+        'report/pricelist_report.xml',  # Report action and template
+        'wizards/pricelist_report_wizard_views.xml',
+        'wizards/stock_aging_report_wiz_view.xml',
     ],
     'assets': {
         'web.assets_backend': [

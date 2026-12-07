@@ -74,6 +74,14 @@
                         <br/>
                         <strong>To:</strong>
                         <t t-esc="o.date_to.strftime('%d-%b-%Y')"/>
+                        <br/>
+                        <!-- Grand total of current balance, shown right after the To date -->
+                        <strong>Total Current Balance:</strong>
+                        <t t-esc="'{:,.0f}'.format(total_balance)"/>
+                        <br/>
+                        <!-- Grand total of net balance, shown below the current balance -->
+                        <strong>Total Net Balance:</strong>
+                        <t t-esc="'{:,.0f}'.format(total_net)"/>
                     </div>
                     <div class="col-6 text-end">
                         <strong>Printed:</strong>
@@ -133,6 +141,28 @@
                         </div>
                     </div>
                 </t>
+                <div style="margin-top:20px; page-break-inside: avoid; border-top: 2px solid black; padding-top:5px;">
+                    <div class="row" style="font-size:14px;">
+                        <div class="col-8">
+                            <strong>Total Current Balance:</strong>
+                        </div>
+                        <div class="col-4 text-end">
+                            <strong>
+                                <t t-esc="'{:,.0f}'.format(total_balance)"/>
+                            </strong>
+                        </div>
+                    </div>
+                    <div class="row" style="font-size:14px;">
+                        <div class="col-8">
+                            <strong>Total Net Balance:</strong>
+                        </div>
+                        <div class="col-4 text-end">
+                            <strong>
+                                <t t-esc="'{:,.0f}'.format(total_net)"/>
+                            </strong>
+                        </div>
+                    </div>
+                </div>
             </t>
         </t>
     </template>

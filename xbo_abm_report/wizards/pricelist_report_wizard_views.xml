@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Wizard form: pricelist (required), brand and category (optional) -->
+    <record id="pricelist_report_wizard_form" model="ir.ui.view">
+        <field name="name">pricelist.report.wizard.form</field>
+        <field name="model">pricelist.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Pricelist Report">
+                <group>
+                    <field name="pricelist_id" options="{'no_create': True}"/>
+                    <field name="brand_id" options="{'no_create': True}"/>
+                    <field name="categ_id" options="{'no_create': True}"/>
+                </group>
+                <footer>
+                    <!-- type="object" calls the Python method action_print -->
+                    <button string="Print" name="action_print" type="object" class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action: opens the wizard as a popup (target=new) -->
+    <record id="action_pricelist_report_wizard" model="ir.actions.act_window">
+        <field name="name">Pricelist Report</field>
+        <field name="res_model">pricelist.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Menu under Sales > Reporting (change the parent if you want it elsewhere) -->
+    <menuitem id="menu_pricelist_report"
+              name="Pricelist Report"
+              parent="sale.menu_sale_report"
+              action="action_pricelist_report_wizard"
+              sequence="60"/>
+</odoo>
