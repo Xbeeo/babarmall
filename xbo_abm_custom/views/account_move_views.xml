@@ -18,23 +18,23 @@
 
             <xpath expr="//div[@name='journal_div']" position="after">
                 <field name="customer_credit_limit"
-                       invisible="move_type not in ['in_invoice','out_invoice','out_refund']"/>
+                       invisible="move_type not in ['in_invoice','out_invoice','out_refund','in_refund']"/>
                 <field name="partner_current_balance"
-                       invisible="move_type not in ['in_invoice','out_invoice','out_refund']"/>
-                <field name="start_date_time" invisible="move_type not in ['out_invoice','out_refund']"/>
-                <field name="end_date_time" invisible="move_type not in ['out_invoice','out_refund']"/>
+                       invisible="move_type not in ['in_invoice','out_invoice','out_refund','in_refund']"/>
+                <field name="start_date_time" invisible="move_type not in ['out_invoice','out_refund','in_refund']"/>
+                <field name="end_date_time" invisible="move_type not in ['out_invoice','out_refund','in_refund']"/>
                 <field name="sale_person_id" invisible="move_type not in ['out_invoice','out_refund']"/>
-                <field name="checker_id" invisible="move_type not in ['out_invoice','out_refund']"/>
-                <field name="packer_id" invisible="move_type not in ['out_invoice','out_refund']"/>
-                <field name="salesmen_id" invisible="move_type not in ['out_invoice','out_refund']"/>
+                <field name="checker_id" invisible="move_type not in ['out_invoice','out_refund','in_refund']"/>
+                <field name="packer_id" invisible="move_type not in ['out_invoice','out_refund','in_refund']"/>
+                <field name="salesmen_id" invisible="move_type not in ['out_invoice','out_refund','in_refund']"/>
             </xpath>
 
             <xpath expr="//field[@name='partner_shipping_id']" position="after">
-                <field name="ref_by" invisible="move_type not in ['out_invoice','out_refund']"/>
+                <field name="ref_by" invisible="move_type not in ['out_invoice','out_refund','in_refund']"/>
                 <field name="product_catg_id"/>
-                <field name="no_of_bags" invisible="move_type not in ['out_invoice','out_refund']"/>
-                <field name="no_of_ctn" invisible="move_type not in ['out_invoice','out_refund']"/>
-                <field name="party_type_id" invisible="move_type not in ['out_invoice','out_refund']"/>
+                <field name="no_of_bags" invisible="move_type not in ['out_invoice','out_refund','in_refund']"/>
+                <field name="no_of_ctn" invisible="move_type not in ['out_invoice','out_refund','in_refund']"/>
+                <field name="party_type_id" invisible="move_type not in ['out_invoice','out_refund','in_refund']"/>
             </xpath>
 
             <xpath expr="//field[@name='sale_person_id']" position="attributes">

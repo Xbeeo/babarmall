@@ -9,7 +9,7 @@ class StockMoveInherit(models.Model):
 
     qty_available = fields.Float(string='Qty Available', related='product_id.qty_available', store=True, readonly=True)
     total_pcs = fields.Float(string='Total Pcs', compute='_compute_total_pcs')
-    price_pkt = fields.Float(string='PKT Price', compute='_compute_pkt_price', store=True, readonly=True)
+    price_pkt = fields.Float(string='PKT', compute='_compute_pkt_price', store=True, readonly=True)
     last_order_date = fields.Datetime(string="Last Date", compute='_compute_last_order')
     last_order_rate = fields.Float(string="Last Rate", compute='_compute_last_order')
     last_order_ref = fields.Char(string="Last PO/SO", compute='_compute_last_order')
@@ -37,9 +37,9 @@ class StockMoveInherit(models.Model):
                 continue
             code = move.picking_id.picking_type_code
             if code == 'incoming':
-                model, current = 'purchase.order.line', move.purchase_line_id.order_id
+                model, current = 'sale.order.line', move.purchase_line_id.order_id
             elif code == 'outgoing':
-                model, current = 'sale.order.line', move.sale_line_id.order_id
+                model, current = 'purchase.order.line', move.sale_line_id.order_id
             else:
                 continue
             domain = [

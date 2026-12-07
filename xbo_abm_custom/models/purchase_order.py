@@ -34,7 +34,7 @@ class PurchaseOrderInherit(models.Model):
         for move in self:
             total = 0.0
             for line in move.order_line:
-                total += line.product_uom_qty * line.price_unit
+                total += line.product_qty * line.price_unit
             move.total_before_dis = total
 
     """COMPUTE PARTNER CURRENT BALANCE"""

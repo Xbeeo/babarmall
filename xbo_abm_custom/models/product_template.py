@@ -231,6 +231,14 @@ class ProductTemplateUomLine(models.Model):
         required=True
     )
 
+    categ_id = fields.Many2one(
+        "product.category",
+        string="Product Category",
+        related="product_tmpl_id.categ_id",
+        store=True,
+        readonly=True,
+    )
+
     product_uom_id = fields.Many2one(
         "product.uom",
         readonly=True,
