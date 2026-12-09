@@ -132,7 +132,11 @@ class AccountMove(models.Model):
     customer_credit_limit = fields.Integer(string="Credit limit", readonly=True)
     start_date_time = fields.Datetime(string="Start Date Time", readonly=True)
     end_date_time = fields.Datetime(string="End Date Time", readonly=True)
-    sale_person_id = fields.Many2one(comodel_name='res.users', string="User", readonly=True)
+    sale_person_id = fields.Many2one(
+        comodel_name='res.users',
+        string="Operator",
+        default=lambda self: self.env.user.id ,readonly=True
+    )
     custom_stock_pick_id = fields.Many2one(comodel_name='stock.picking', string="Stock Picking")
 
     """COMPUTE PARTNER CURRENT BALANCE"""

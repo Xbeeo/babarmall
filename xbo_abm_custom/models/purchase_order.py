@@ -10,7 +10,7 @@ class PurchaseOrderInherit(models.Model):
     product_catg_id = fields.Many2one(comodel_name='product.category', string="Product Category")
 
     total_before_dis = fields.Float(
-        string="Total Before Discount",
+        string="Total Sale Amount",
         compute="_compute_total_before_dic",
         store=True,
     )
@@ -29,12 +29,12 @@ class PurchaseOrderInherit(models.Model):
                 total += line.discount_amount
             move.total_discount = total
 
-    @api.depends('order_line.product_qty', 'order_line.price_unit')
+    @api.depends('order_line.product_uom_qty', 'order_line.sale_price')
     def _compute_total_before_dic(self):
         for move in self:
             total = 0.0
             for line in move.order_line:
-                total += line.product_qty * line.price_unit
+                total += line.product_uom_qty * line.sale_price
             move.total_before_dis = total
 
     """COMPUTE PARTNER CURRENT BALANCE"""
