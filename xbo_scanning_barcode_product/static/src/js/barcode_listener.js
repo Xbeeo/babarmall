@@ -51,6 +51,7 @@ class BarcodeOrderScanner {
 
         // Last manually highlighted line (data-id)
         this.manualHighlightLineId = null;
+        this.scrollPending = false;
     }
 
 
@@ -63,6 +64,14 @@ class BarcodeOrderScanner {
         document.addEventListener(
             "keydown",
             this._onKeyDown.bind(this),
+            true
+        );
+
+        document.addEventListener(
+            "mousedown",
+            () => {
+                this.scrollPending = false;
+            },
             true
         );
 
@@ -277,6 +286,7 @@ class BarcodeOrderScanner {
         );
 
         this.stopBarcodeObserver();
+        this.scrollPending = true;
 
         // Ab barcode highlight active hai, purani manual highlight hata do
         this.manualHighlightLineId = null;
@@ -612,16 +622,22 @@ class BarcodeOrderScanner {
 
         this.highlightRow(row);
 
-        try {
+        if (this.scrollPending) {
 
-            row.scrollIntoView({
-                behavior: "smooth",
-                block: "center",
-            });
+            // Pehle flag false karo taake dobara scroll na ho
+            this.scrollPending = false;
 
-        } catch (error) {
+            try {
 
-            console.log("Scroll error:", error);
+                row.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center",
+                });
+
+            } catch (error) {
+
+                console.log("Scroll error:", error);
+            }
         }
     }
 
