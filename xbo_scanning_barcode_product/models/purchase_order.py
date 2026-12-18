@@ -8,7 +8,13 @@ class PurchaseOrder(models.Model):
 
     @api.model
     def add_product_by_barcode(self, order_id, barcode):
-        order = self.browse(order_id)
+        order = self.browse(order_id).exists()
+
+        if not order:
+            return {
+                "success": False,
+                "message": "Purchase Order not found.",
+            }
 
         product_uom = self.env["product.uom"].search([
             ("barcode", "=", barcode)
@@ -20,40 +26,43 @@ class PurchaseOrder(models.Model):
                 "message": "Product not found for barcode: %s" % barcode,
             }
 
+        product = product_uom.product_id
+        template = product.product_tmpl_id
+
+        # Same product AND same unit, only the first matching line
         line = order.order_line.filtered(
             lambda l:
-                l.product_id == product_uom.product_id
+                l.product_id == product
                 and l.product_uom_id == product_uom.uom_id
-        )
+        )[:1]
 
         if line:
             line.product_qty += 1
-            line_id = line[0].id
+            line_id = line.id
+            quantity = line.product_qty
 
         else:
             new_line = self.env["purchase.order.line"].create({
                 "order_id": order.id,
-                "product_id": product_uom.product_id.id,
+                "product_id": product.id,
                 "name": " - ".join(filter(None, [
-                    product_uom.product_id.product_tmpl_id.brand_id.name
-                    if product_uom.product_id.product_tmpl_id.brand_id else "",
-                    product_uom.product_id.product_tmpl_id.color_id.name
-                    if product_uom.product_id.product_tmpl_id.color_id else "",
-                    product_uom.product_id.product_tmpl_id.size_id.name
-                    if product_uom.product_id.product_tmpl_id.size_id else "",
-                    product_uom.product_id.product_tmpl_id.seasons_id.name
-                    if product_uom.product_id.product_tmpl_id.seasons_id else "",
+                    template.brand_id.name if template.brand_id else "",
+                    template.color_id.name if template.color_id else "",
+                    template.size_id.name if template.size_id else "",
+                    template.seasons_id.name if template.seasons_id else "",
                 ])),
                 "product_qty": 1,
-                "custom_unit_price": product_uom.product_id.standard_price,
+                "custom_unit_price": product.standard_price,
                 "product_uom_id": product_uom.uom_id.id,
             })
 
             line_id = new_line.id
+            quantity = 1
 
         return {
             "success": True,
-            "product_id": product_uom.product_id.id,
-            "name": product_uom.product_id.display_name,
+            "product_id": product.id,
+            "name": product.display_name,
             "line_id": line_id,
+            "quantity": quantity,
         }

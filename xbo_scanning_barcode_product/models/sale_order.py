@@ -50,13 +50,21 @@ class SaleOrder(models.Model):
         # -------------------------------------------------
         # STOCK CHECK
         # -------------------------------------------------
+        other_lines = order.order_line.filtered(
+            lambda l:
+            l.product_id == product
+            and l != line
+        )
+        other_pcs = sum(other_lines.mapped('total_pcs'))
 
+        # Other lines + this scanned line with its new quantity
         total_pcs = (
-            new_qty *
-            product_uom.uom_id.relative_factor
+                other_pcs +
+                new_qty * product_uom.uom_id.relative_factor
         )
 
         qty_available = product.free_qty
+
 
         if total_pcs > qty_available:
 
