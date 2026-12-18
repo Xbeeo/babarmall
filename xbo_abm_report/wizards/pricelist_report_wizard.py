@@ -8,10 +8,10 @@ class PricelistReportWizard(models.TransientModel):   # Transient = wizard, reco
 
     # Pricelist is required, the report always prints items of one pricelist
     pricelist_id = fields.Many2one('product.pricelist', string='Pricelist', required=True)
-    # Optional filter: only products of this brand
-    brand_id = fields.Many2one('brand.brand', string='Brand')
-    # Optional filter: only products of this category
-    categ_id = fields.Many2one('product.category', string='Product Category')
+    # Optional filter: only products of these brands (empty = all brands)
+    brand_ids = fields.Many2many('brand.brand', string='Brands')
+    # Optional filter: only products of these categories (empty = all categories)
+    categ_ids = fields.Many2many('product.category', string='Product Categories', required=True)
 
     def action_print(self):
         self.ensure_one()   # Make sure we are working on exactly one wizard record
@@ -26,25 +26,23 @@ class ReportPricelistItems(models.AbstractModel):
 
     @api.model
     def _get_report_values(self, docids, data=None):
-        wiz = self.env['pricelist.report.wizard'].browse(docids)   # The wizard record the user filled in
+        wiz = self.env['pricelist.report.wizard'].browse(docids)  # The wizard record the user filled in
 
         # Only the stored field pricelist_id is used in the domain (non-stored fields cannot be searched)
         items = self.env['product.pricelist.item'].search(
             [('pricelist_id', '=', wiz.pricelist_id.id)], order='id')
 
-        # Brand filter (optional), done in Python on the fetched lines
-        if wiz.brand_id:
-            # Keep a line if any product linked to it belongs to the selected brand
+        # Brand filter (optional): keep a line if any of its products belongs to ANY selected brand
+        if wiz.brand_ids:
             items = items.filtered(
-                lambda l: wiz.brand_id in self._get_line_templates(l).mapped('brand_id')
-                or wiz.brand_id in l.product_id.mapped('brand_id'))
+                lambda l: wiz.brand_ids & self._get_line_templates(l).mapped('brand_id')
+                          or wiz.brand_ids & l.product_id.mapped('brand_id'))
 
-        # Category filter (optional), done in Python on the fetched lines
-        if wiz.categ_id:
-            # Keep a line if the line itself is for this category, or any linked product is in it
+        # Category filter (optional): keep a line if the line itself or any of its products is in ANY selected category
+        if wiz.categ_ids:
             items = items.filtered(
-                lambda l: l.categ_id == wiz.categ_id
-                or wiz.categ_id in self._get_line_templates(l).mapped('categ_id'))
+                lambda l: l.categ_id in wiz.categ_ids
+                          or wiz.categ_ids & self._get_line_templates(l).mapped('categ_id'))
 
         if not items:
             raise UserError("No pricelist lines found for the selected criteria.")
@@ -52,10 +50,55 @@ class ReportPricelistItems(models.AbstractModel):
         return {
             'doc_ids': docids,
             'doc_model': 'pricelist.report.wizard',
-            'docs': wiz,          # Available in the template as docs
-            'items': items,       # Filtered pricelist lines
+            'docs': wiz,
+            'groups': self._group_items(items),  # Category -> Brand -> lines
             'company': self.env.company,
         }
+
+    def _group_items(self, items):
+        Item = self.env['product.pricelist.item']
+        grouped = {}
+
+        for line in items:
+            template = self._get_line_templates(line)[:1]
+            categ = template.categ_id or line.categ_id
+            brand = template.brand_id
+
+            grouped.setdefault(categ, {}).setdefault(brand, Item)
+            grouped[categ][brand] |= line
+
+        result = []
+
+        for categ in sorted(grouped, key=lambda c: c.complete_name or ''):
+            brands = []
+            category_count = 0
+
+            for brand in sorted(grouped[categ], key=lambda b: b.name or ''):
+                brand_items = grouped[categ][brand].sorted(
+                    lambda l: l.name or ''
+                )
+
+                # Product count for this brand
+                product_count = sum(
+                    len(self._get_line_templates(line))
+                    for line in brand_items
+                )
+
+                category_count += product_count
+
+                brands.append({
+                    'brand': brand,
+                    'items': brand_items,
+                    'product_count': product_count,
+                })
+
+            result.append({
+                'categ': categ,
+                'brands': brands,
+                'product_count': category_count,
+            })
+
+        return result
 
     def _get_line_templates(self, line):
         # Collect every product template related to a pricelist line:

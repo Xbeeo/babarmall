@@ -44,22 +44,17 @@
 
                 <!-- Header: pricelist on the left, brand and category on the right -->
                 <div class="row" style="font-size:12px; margin-bottom:8px;">
-                    <div class="col-6">
+                    <div class="col-12">
                         <strong>Price list:</strong>
                         <t t-esc="o.pricelist_id.display_name"/>
                     </div>
-                    <div class="col-6 text-end">
-                        <strong>Brand:</strong>
-                        <t t-esc="o.brand_id.name or 'All'"/>
-                        <br/>
-                        <strong>Product Category:</strong>
-                        <t t-esc="o.categ_id.display_name or 'All'"/>
-                    </div>
+
                 </div>
 
                 <table class="pl-table">
                     <thead>
                         <tr style="background-color:#c2d6d6;">
+                            <th class="text-center">Sr.</th>
                             <th class="text-center">Apply on</th>
                             <th class="text-center">Price</th>
                             <th class="text-center">Disc. %</th>
@@ -69,22 +64,71 @@
                             <th class="text-center">End Date</th>
                         </tr>
                     </thead>
+
                     <tbody>
-                        <t t-foreach="items" t-as="line">
-                            <tr>
-                                <!-- 'name' and 'price' are the same computed fields shown in the pricelist form -->
-                                <td class="text-start"><t t-esc="line.name"/></td>
-                                <td class="text-start"><t t-esc="line.price"/></td>
-                                <td class="text-end"><t t-esc="'{:,.2f}'.format(line.percent_price)"/></td>
-                                <td class="text-end"><t t-esc="'{:,.2f}'.format(line.discount_amount)"/></td>
-                                <td class="text-end"><t t-esc="'{:,.2f}'.format(line.min_quantity)"/></td>
-                                <td class="text-center">
-                                    <t t-if="line.date_start" t-esc="line.date_start.strftime('%d-%b-%Y')"/>
-                                </td>
-                                <td class="text-center">
-                                    <t t-if="line.date_end" t-esc="line.date_end.strftime('%d-%b-%Y')"/>
+                        <!-- Category -->
+                        <t t-foreach="groups" t-as="grp">
+
+                            <tr style="background-color:#dfe9e9;">
+                                <td colspan="7">
+                                    <strong>
+                                        <t t-esc="grp['categ'].display_name or 'No Category'"/>
+                                        (<t t-esc="grp['product_count']"/>)
+                                    </strong>
                                 </td>
                             </tr>
+
+                            <!-- Brand -->
+                            <t t-foreach="grp['brands']" t-as="br">
+
+                                <tr style="background-color:#f2f6f6;">
+                                    <td colspan="7" style="padding-left:15px;">
+                                        <strong>
+                                            <t t-esc="br['brand'].name or 'No Brand'"/>
+                                            (<t t-esc="br['product_count']"/>)
+                                        </strong>
+                                    </td>
+                                </tr>
+
+                                <!-- Products numbering starts from 1 for each brand -->
+                                <t t-foreach="br['items']" t-as="line">
+                                    <tr>
+                                        <td class="text-center">
+                                            <t t-esc="line_index + 1"/>
+                                        </td>
+                                        <td class="text-start" style="padding-left:30px;">
+                                            <t t-esc="line.name"/>
+                                        </td>
+
+                                        <td class="text-start">
+                                            <t t-esc="line.price"/>
+                                        </td>
+
+                                        <td class="text-end">
+                                            <t t-esc="'{:,.2f}'.format(line.percent_price)"/>
+                                        </td>
+
+                                        <td class="text-end">
+                                            <t t-esc="'{:,.2f}'.format(line.discount_amount)"/>
+                                        </td>
+
+                                        <td class="text-end">
+                                            <t t-esc="'{:,.2f}'.format(line.min_quantity)"/>
+                                        </td>
+
+                                        <td class="text-center">
+                                            <t t-if="line.date_start"
+                                               t-esc="line.date_start.strftime('%d-%b-%Y')"/>
+                                        </td>
+
+                                        <td class="text-center">
+                                            <t t-if="line.date_end"
+                                               t-esc="line.date_end.strftime('%d-%b-%Y')"/>
+                                        </td>
+                                    </tr>
+                                </t>
+
+                            </t>
                         </t>
                     </tbody>
                 </table>

@@ -93,7 +93,11 @@
 
                 <div class="row" style="font-size: 15px;">
                     <div class="col-9 text-start">
-                        <t t-esc="o.partner_id.sequence_customer"/>
+                        <!-- True when the document is a vendor bill / vendor refund / vendor receipt -->
+                        <t t-set="is_vendor_doc"
+                           t-value="o._name == 'account.move' and o.move_type in ('in_invoice', 'in_refund', 'in_receipt')"/>
+                        <!-- Vendor document: vendor sequence, otherwise customer sequence -->
+                        <t t-esc="o.partner_id.sequence_vendor if is_vendor_doc else o.partner_id.sequence_customer"/>
                         .
                         <t t-esc="o.partner_id.name"/>
                     </div>
@@ -114,9 +118,18 @@
                         </strong>
                     </div>
                     <div class="col-3 text-end">
-                        <strong>
-                            <t t-esc="o.name"/>
-                        </strong>
+                        <t t-if="o._name == 'account.move' and o.ref">
+                            <div>
+                                <strong>
+                                    <t t-esc="o.ref"/>
+                                </strong>
+                            </div>
+                        </t>
+                        <div>
+                            <strong>
+                                <t t-esc="o.name"/>
+                            </strong>
+                        </div>
                     </div>
                 </div>
 
@@ -348,7 +361,11 @@
 
             <div class="row" style="font-size:15px;">
                 <div class="col-9 text-start">
-                    <t t-esc="o.partner_id.sequence_customer"/>
+                    <!-- True when the document is a vendor bill / vendor refund / vendor receipt -->
+                    <t t-set="is_vendor_doc"
+                       t-value="o._name == 'account.move' and o.move_type in ('in_invoice', 'in_refund', 'in_receipt')"/>
+                    <!-- Vendor document: vendor sequence, otherwise customer sequence -->
+                    <t t-esc="o.partner_id.sequence_vendor if is_vendor_doc else o.partner_id.sequence_customer"/>
                     .
                     <t t-esc="o.partner_id.name"/>
                 </div>

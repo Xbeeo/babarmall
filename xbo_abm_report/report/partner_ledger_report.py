@@ -13,4 +13,15 @@ class ReportPartnerLedger(models.AbstractModel):
         for r in lines:
             balance += r['debit'] - r['credit']
             r['progress'] = balance
+
+            # Collect the non-empty parts of the reference
+            parts = []
+            for field_name in ('move_name', 'ref', 'name'):
+                value = r.get(field_name)
+                if value and value != '/' and value not in parts:
+                    parts.append(value)
+            # Drop any part that is already contained inside a longer part
+            parts = [p for p in parts
+                     if not any(p != other and p in other for other in parts)]
+            r['displayed_name'] = '-'.join(parts)
         return lines

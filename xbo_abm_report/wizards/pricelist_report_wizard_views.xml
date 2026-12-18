@@ -8,8 +8,8 @@
             <form string="Pricelist Report">
                 <group>
                     <field name="pricelist_id" options="{'no_create': True}"/>
-                    <field name="brand_id" options="{'no_create': True}"/>
-                    <field name="categ_id" options="{'no_create': True}"/>
+                    <field name="brand_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                     <field name="categ_ids" widget="many2many_tags" options="{'no_create': True}"/>
                 </group>
                 <footer>
                     <!-- type="object" calls the Python method action_print -->
