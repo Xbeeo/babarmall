@@ -29,6 +29,7 @@
         "wizard/pdc_multi_action.xml",
         "views/account_move_views.xml",
         "views/res_partner_views.xml",
+        'views/pdc_transfered_views.xml',
         'report/pdc_payment_report.xml',
     ],
 

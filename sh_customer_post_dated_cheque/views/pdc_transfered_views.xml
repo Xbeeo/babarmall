@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- LIST VIEW -->
+        <record id="view_pdc_transfered_list" model="ir.ui.view">
+            <field name="name">pdc.transfered.list</field>
+            <field name="model">pdc.transfered</field>
+            <field name="arch" type="xml">
+                <list>
+                    <field name="date"/>
+                    <field name="issuer_id"/>
+                    <field name="transfer_to_id"/>
+                    <field name="memo"/>
+                    <field name="state" widget="badge"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- FORM VIEW -->
+        <record id="view_pdc_transfered_form" model="ir.ui.view">
+            <field name="name">pdc.transfered.form</field>
+            <field name="model">pdc.transfered</field>
+            <field name="arch" type="xml">
+                <form>
+                    <header>
+                        <button name="action_transfer" type="object" string="Transfer"
+                                class="oe_highlight" invisible="state != 'draft'"/>
+                        <button name="action_cancel" type="object" string="Cancel"
+                                invisible="state == 'cancel'"/>
+                        <button name="action_reset_to_draft" type="object" string="Reset To Draft"
+                                invisible="state != 'cancel'"/>
+                        <field name="state" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <field name="move_id" invisible="1"/>
+                        <div class="oe_button_box" name="button_box">
+                            <button name="action_view_journal_entry"
+                                    type="object"
+                                    class="oe_stat_button"
+                                    icon="fa-book"
+                                    invisible="not move_id">
+                                <field name="move_count"
+                                       widget="statinfo"
+                                       string="Journal Entry"/>
+                            </button>
+                        </div>
+                        <group>
+                            <group>
+                                <field name="issuer_id" readonly="state != 'draft'"
+                                       options="{'no_create': True, 'no_quick_create': True}"/>
+                                <field name="transfer_to_id" readonly="state != 'draft'"
+                                       options="{'no_create': True, 'no_quick_create': True}"/>
+                            </group>
+                            <group>
+                                <field name="pdc_ids" readonly="state != 'draft'" widget="many2many_tags" options="{'no_quick_create': True, 'no_create_edit': True,'no_open': True, 'no_create': True}"/>
+                                <field name="date" readonly="state != 'draft'"/>
+                                <field name="memo" readonly="state != 'draft'"/>
+                            </group>
+                        </group>
+                    </sheet>
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <!-- ACTION -->
+        <record id="action_pdc_transfered" model="ir.actions.act_window">
+            <field name="name">Pdc Transfer</field>
+            <field name="res_model">pdc.transfered</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <!-- MENU -->
+        <menuitem id="menu_pdc_transfered"
+                  name="Pdc Transfer"
+                  parent="sh_customer_post_dated_cheque.menu_pdc_mian"
+                  action="action_pdc_transfered"
+                  sequence="50"/>
+
+    </data>
+</odoo>
