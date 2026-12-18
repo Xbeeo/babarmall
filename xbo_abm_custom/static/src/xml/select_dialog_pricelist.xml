@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="web.SelectCreateDialog" t-inherit-mode="extension">
+        <xpath expr="//t[@t-set-slot='footer']" position="inside">
+            <button t-if="showRemoveFromPricelist"
+                    class="btn btn-danger"
+                    t-on-click="onRemoveFromPricelist">
+                Delete from Pricelist
+            </button>
+        </xpath>
+    </t>
+</templates>

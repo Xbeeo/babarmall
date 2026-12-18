@@ -3,6 +3,9 @@
 from odoo import fields, models, api, _
 from odoo.exceptions import ValidationError
 from odoo.osv import expression
+import time
+LAST_UOM_SEARCH = {}
+
 
 class ProductTemplateInherit(models.Model):
     _inherit = 'product.template'
@@ -20,8 +23,13 @@ class ProductTemplateInherit(models.Model):
     is_in_pricelist = fields.Boolean(
         string="In Pricelist",
         compute='_compute_is_in_pricelist',
-        search='_search_is_in_pricelist',
-        store=False,
+        store=True,
+    )
+
+    item_ids = fields.One2many(
+        comodel_name='product.pricelist.item',
+        inverse_name='product_tmpl_id',
+        string="Pricelist Rules",
     )
     discount_percent = fields.Float(string='Disc. %', compute='_compute_pricelist_discount')
     discount_amount = fields.Float(string='Disc Amt', compute='_compute_pricelist_discount')
@@ -52,30 +60,38 @@ class ProductTemplateInherit(models.Model):
             rec.discount_percent = item.percent_price if item else 0.0
             rec.discount_amount = item.discount_amount if item else 0.0
 
-    def _pricelist_item_domain(self):
-        domain = [('product_tmpl_id', '!=', False)]
-        pricelist_id = self.env.context.get('discount_pricelist_id')
-        if pricelist_id:
-            domain.append(('pricelist_id', '=', pricelist_id))
-        return domain
-
+    @api.depends('item_ids', 'item_ids.applied_on')
     def _compute_is_in_pricelist(self):
-        domain = self._pricelist_item_domain() + [('product_tmpl_id', 'in', self.ids)]
-        items = self.env['product.pricelist.item']._read_group(
-            domain=domain, groupby=['product_tmpl_id'],
-        )
-        tmpl_ids_with_rule = {tmpl.id for tmpl, in items}
-        for product in self:
-            product.is_in_pricelist = product.id in tmpl_ids_with_rule
+        for rec in self:
+            # True if the product has at least one product-level pricelist rule
+            rec.is_in_pricelist = bool(
+                rec.item_ids.filtered(lambda i: i.applied_on == '1_product')
+            )
 
-    def _search_is_in_pricelist(self, operator, value):
-        items = self.env['product.pricelist.item']._read_group(
-            domain=self._pricelist_item_domain(), groupby=['product_tmpl_id'],
-        )
-        tmpl_ids_with_rule = [tmpl.id for tmpl, in items]
-        if (operator == '=' and value) or (operator == '!=' and not value):
-            return [('id', 'in', tmpl_ids_with_rule)]
-        return [('id', 'not in', tmpl_ids_with_rule)]
+    # def _pricelist_item_domain(self):
+    #     domain = [('product_tmpl_id', '!=', False)]
+    #     pricelist_id = self.env.context.get('discount_pricelist_id')
+    #     if pricelist_id:
+    #         domain.append(('pricelist_id', '=', pricelist_id))
+    #     return domain
+    #
+    # def _compute_is_in_pricelist(self):
+    #     domain = self._pricelist_item_domain() + [('product_tmpl_id', 'in', self.ids)]
+    #     items = self.env['product.pricelist.item']._read_group(
+    #         domain=domain, groupby=['product_tmpl_id'],
+    #     )
+    #     tmpl_ids_with_rule = {tmpl.id for tmpl, in items}
+    #     for product in self:
+    #         product.is_in_pricelist = product.id in tmpl_ids_with_rule
+    #
+    # def _search_is_in_pricelist(self, operator, value):
+    #     items = self.env['product.pricelist.item']._read_group(
+    #         domain=self._pricelist_item_domain(), groupby=['product_tmpl_id'],
+    #     )
+    #     tmpl_ids_with_rule = [tmpl.id for tmpl, in items]
+    #     if (operator == '=' and value) or (operator == '!=' and not value):
+    #         return [('id', 'in', tmpl_ids_with_rule)]
+    #     return [('id', 'not in', tmpl_ids_with_rule)]
 
     @api.onchange('margin_percentage')
     def _onchange_margin_percentage(self):
@@ -174,6 +190,15 @@ class ProductTemplateInherit(models.Model):
                 'product_id.product_tmpl_id'
             ).ids
 
+            product_uoms = self.env['product.uom'].search([
+                ('barcode', 'ilike', name),
+            ])
+
+            # Remember the unit only when the barcode matches exactly
+            for puom in product_uoms.filtered(lambda p: p.barcode == name):
+                LAST_UOM_SEARCH[(self.env.uid, puom.product_id.product_tmpl_id.id)] = (
+                    puom.uom_id.id, time.time())
+
             search_domain = expression.OR([
                 # Normal product fields
                 [
@@ -215,6 +240,22 @@ class ProductTemplateInherit(models.Model):
             for product in products
         ]
 
+    def action_remove_from_pricelist(self):
+        """Delete pricelist rules of the selected products from the current pricelist."""
+        # Pricelist comes from the context (same one used by Disc % column)
+        pricelist_id = self.env.context.get('discount_pricelist_id')
+        if not pricelist_id:
+            raise ValidationError(_("No pricelist found. Open this from a pricelist."))
+
+        # Find the rules of the selected products in this pricelist only
+        items = self.env['product.pricelist.item'].search([
+            ('pricelist_id', '=', pricelist_id),
+            ('product_tmpl_id', 'in', self.ids),
+        ])
+        count = len(items)
+        items.unlink()
+        return count
+
 class ProductTemplateUomLine(models.Model):
     _name = "product.template.uom.line"
     _description = "Product UOM Line"
@@ -252,6 +293,13 @@ class ProductTemplateUomLine(models.Model):
         string="Print Qty",
         default=0,
         help="0 ho to wizard wali qty use hogi"
+    )
+
+    default_code = fields.Char(
+        string="Internal Reference",
+        related="product_tmpl_id.default_code",
+        store=True,
+        readonly=True,
     )
 
 

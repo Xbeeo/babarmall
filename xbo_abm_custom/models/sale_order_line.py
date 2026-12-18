@@ -2,6 +2,8 @@
 
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
+from .product_template import LAST_UOM_SEARCH   # use your real file name
+import time
 
 
 class SaleOrderline(models.Model):
@@ -34,29 +36,43 @@ class SaleOrderline(models.Model):
     @api.constrains('product_uom_qty', 'product_uom_id', 'product_id')
     def _check_total_pcs_available(self):
         for line in self:
-            if line.product_template_id.name != 'Discount':
-                if line.total_pcs > line.qty_available:
-                    raise ValidationError(_(
-                        "You cannot order more quantity than available stock.\n\n"
-                        "Product: %s\n"
-                        "Required Pcs: %s\n"
-                        "Available Pcs: %s"
-                    ) % (
-                                              line.product_id.display_name,
-                                              line.total_pcs,
-                                              line.qty_available,
-                                          ))
+            # Skip empty lines and the Discount product
+            if not line.product_id or line.product_template_id.name == 'Discount':
+                continue
+
+            # Every line of the same product in this order, whatever the unit is
+            same_lines = line.order_id.order_line.filtered(
+                lambda l: l.product_id == line.product_id
+            )
+            # Sum of (qty x relative_factor) of all those lines
+            total_pcs = sum(same_lines.mapped('total_pcs'))
+
+            if total_pcs > line.qty_available:
+                raise ValidationError(_(
+                    "You cannot order more quantity than available stock.\n\n"
+                    "Product: %s\n"
+                    "Required Pcs: %s\n"
+                    "Available Pcs: %s"
+                ) % (
+                                          line.product_id.display_name,
+                                          total_pcs,
+                                          line.qty_available,
+                                      ))
 
     @api.onchange('product_id')
     def _onchange_product_id_custom(self):
         for line in self:
             if line.product_template_id:
-                product_uom = self.env["product.uom"].search([
-                    ("product_id", "=", line.product_id)
-                ], limit=1)
+                # Unit saved from a packaging barcode search (valid for 60 seconds only)
+                entry = LAST_UOM_SEARCH.pop(
+                    (self.env.uid, line.product_template_id.id), None)
+                if entry and time.time() - entry[1] < 60:
+                    uom_id = entry[0]
+                else:
+                    # Name / code / product barcode: use the default unit
+                    uom_id = line.product_id.uom_id.id
 
                 template = line.product_template_id
-
                 parts = [
                     template.brand_id.name if template.brand_id else "",
                     template.color_id.name if template.color_id else "",
@@ -66,8 +82,8 @@ class SaleOrderline(models.Model):
 
                 line.name = " - ".join(filter(None, parts))
                 line.custom_unit_price = line.product_id.lst_price
-                if product_uom:
-                    line.product_uom_id = product_uom.uom_id.id,
+                if uom_id:
+                    line.product_uom_id = uom_id
 
     @api.depends('product_uom_qty', 'product_uom_id')
     def _compute_total_pcs(self):
@@ -157,7 +173,8 @@ class SaleOrderline(models.Model):
 
         return res
 
-    @api.depends('product_template_id', 'product_uom_qty', 'product_uom_id', 'pricelist_item_id', 'price_unit')
+    @api.depends('product_template_id', 'product_uom_qty', 'product_uom_id',
+                 'pricelist_item_id', 'price_unit', 'total_pcs')
     def _compute_discount(self):
         super()._compute_discount()
 
@@ -165,15 +182,17 @@ class SaleOrderline(models.Model):
             if not line.product_template_id or not line.pricelist_item_id:
                 continue
 
-            # Case 1: Discount Amount from Pricelist
+            # Case 1: Discount Amount from Pricelist (per piece) x total pcs
             if line.pricelist_item_id.discount_amount:
-                line.discount_amount = line.pricelist_item_id.discount_amount
+                # Pricelist amount is per piece, so multiply with total pcs
+                line.discount_amount = line.pricelist_item_id.discount_amount * line.total_pcs
 
                 total = line.price_unit * line.product_uom_qty
                 if total:
+                    # Percentage is calculated from the new total discount amount
                     line.discount = (line.discount_amount / total) * 100
 
-            # Case 2: Percentage Discount from Pricelist
+            # Case 2: Percentage Discount from Pricelist (unchanged)
             else:
                 total = line.price_unit * line.product_uom_qty
                 line.discount_amount = (total * line.discount) / 100
@@ -243,6 +262,7 @@ class SaleOrderline(models.Model):
                     existing_line = self.search([
                         ('order_id', '=', order_id),
                         ('product_id', '=', product_id),
+                        ('product_uom_id', '=', uom_id),
                     ], limit=1)
 
                     if existing_line:

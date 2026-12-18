@@ -7,7 +7,7 @@
         <field name="model">product.template.uom.line</field>
         <field name="arch" type="xml">
             <list editable="bottom" create="0" delete="0">
-                
+
                 <field name="product_tmpl_id" readonly="1"/>
                 <field name="uom_id" readonly="1"/>
                 <field name="barcode" readonly="1"/>
@@ -17,6 +17,28 @@
         </field>
     </record>
 
+    <!-- SEARCH VIEW -->
+    <record id="view_product_template_uom_line_search" model="ir.ui.view">
+        <field name="name">product.template.uom.line.search</field>
+        <field name="model">product.template.uom.line</field>
+        <field name="arch" type="xml">
+            <search string="Barcode Print">
+                <!-- One search box: typing text searches barcode, product name and internal reference -->
+                <field name="barcode"
+                       filter_domain="['|', '|', '|',
+                       ('barcode', 'ilike', self),
+                       ('product_tmpl_id.barcode', 'ilike', self),
+                       ('product_tmpl_id.name', 'ilike', self),
+                       ('default_code', 'ilike', self)]"
+                       string="Barcode / Product / Style Code"/>
+                <group>
+                    <filter string="Product" name="group_product" context="{'group_by': 'product_tmpl_id'}"/>
+                    <filter string="Unit" name="group_uom" context="{'group_by': 'uom_id'}"/>
+                    <filter string="Product Category" name="group_categ" context="{'group_by': 'categ_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
 
 
     <!-- ACTION -->

@@ -40,17 +40,18 @@
                 </xpath>
                 <xpath expr="//field[@name='order_line']/list//field[@name='product_uom_qty']" position="after">
                     <field name="product_uom_id"/>
-                    <field name="total_pcs" sum="Total"/>
+                    <field name="total_pcs" sum="Total" optional="hide"/>
                 </xpath>
 
                 <xpath expr="//field[@name='order_line']/list//field[@name='product_uom_qty']" position="before">
-                    <field name="qty_available"/>
+                    <field name="qty_available" optional="hide"/>
                 </xpath>
                 <xpath expr="//field[@name='order_line']/list//field[@name='price_unit']" position="before">
                     <field name="custom_unit_price"/>
                 </xpath>
                 <xpath expr="//field[@name='order_line']/list//field[@name='price_unit']" position="attributes">
                     <attribute name="string">PKT Price</attribute>
+                    <attribute name="optional">hide</attribute>
                 </xpath>
                 <xpath expr="//field[@name='order_line']/list//field[@name='product_uom_id']" position="attributes">
                     <attribute name="string">Packing</attribute>
@@ -72,7 +73,7 @@
                 </xpath>
                 <xpath expr="//field[@name='order_line']/list//field[@name='price_subtotal']" position="before">
                     <field name="discount_amount"
-                           readonly="not can_edit_discount"/>
+                           readonly="not can_edit_discount" optional="hide"/>
                 </xpath>
                 <xpath expr="//field[@name='order_line']/list//field[@name='discount']" position="attributes">
                     <attribute name="readonly">not can_edit_discount</attribute>

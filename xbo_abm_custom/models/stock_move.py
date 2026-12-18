@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 
 from odoo import models, fields, api, _
-
+import time
+from .product_template import LAST_UOM_SEARCH
 
 class StockMoveInherit(models.Model):
     _inherit = 'stock.move'
@@ -53,7 +54,7 @@ class StockMoveInherit(models.Model):
                 domain, order='create_date desc, id desc', limit=1)
             if line:
                 move.last_order_date = line.order_id.date_order
-                move.last_order_rate = line.price_unit
+                move.last_order_rate = line.custom_unit_price
                 move.last_order_ref = line.order_id.name
 
     @api.depends('product_uom_qty', 'product_uom')
@@ -63,3 +64,14 @@ class StockMoveInherit(models.Model):
                 move.total_pcs = move.product_uom_qty * move.product_uom.relative_factor
             else:
                 move.total_pcs = 0.0
+
+    @api.depends('product_id')
+    def _compute_product_uom(self):
+        # Odoo sets the default unit first
+        super()._compute_product_uom()
+        for move in self:
+            if move.product_id:
+                # Unit remembered from an exact packaging barcode search
+                entry = LAST_UOM_SEARCH.get((self.env.uid, 'pp', move.product_id.id))
+                if entry and time.time() - entry[1] < 10:
+                    move.product_uom = entry[0]

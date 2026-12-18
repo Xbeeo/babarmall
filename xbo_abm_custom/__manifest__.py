@@ -43,6 +43,8 @@
     'assets': {
         'web.assets_backend': [
             'xbo_abm_custom/static/src/pricelist_item_list.js',
+            'xbo_abm_custom/static/src/select_dialog_pricelist.js',
+            'xbo_abm_custom/static/src/xml/select_dialog_pricelist.xml',
         ],
     },
 

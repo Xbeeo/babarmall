@@ -2,6 +2,8 @@
 
 from odoo import fields, models ,api, _
 from odoo.osv import expression
+import time
+from .product_template import LAST_UOM_SEARCH
 
 
 class ProductVariantInherit(models.Model):
@@ -73,6 +75,11 @@ class ProductVariantInherit(models.Model):
             product_uoms = self.env['product.uom'].search([
                 ('barcode', 'ilike', name),
             ])
+
+            # Remember the unit only when the typed text is exactly a packaging barcode
+            for puom in product_uoms.filtered(lambda p: p.barcode == name):
+                LAST_UOM_SEARCH[(self.env.uid, 'pp', puom.product_id.id)] = (
+                    puom.uom_id.id, time.time())
 
             uom_product_ids = product_uoms.mapped(
                 'product_id'
